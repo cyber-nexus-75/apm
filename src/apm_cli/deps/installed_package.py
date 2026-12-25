@@ -76,12 +76,12 @@ class InstalledPackage:
     # in declaration order. Empty when none were declared. Values are not
     # interpreted. The lockfile omits the field when this is empty.
     extensions: dict[str, Any] = field(default_factory=dict)
-    # Whether this run checked the package's commit against its source (#7953).
-    # A reused materialization takes its identity from the lockfile instead of
-    # fetching, so the summary may say the files match the lockfile but not
-    # that the commit was re-checked. In-memory only: never written to
-    # apm.lock.yaml or apm.yml.
-    commit_checked: bool = True
+    # True when this run reused the package without checking its locked commit
+    # against the source (#7953). A reused materialization takes its identity
+    # from apm.lock.yaml instead of fetching, so the summary may say the files
+    # match the lockfile but not that the commit was re-checked. In-memory
+    # only: never written to apm.lock.yaml or apm.yml.
+    locked_commit_unchecked: bool = False
 
 
 def extensions_from_resolved_package(package: object | None) -> dict[str, Any]:

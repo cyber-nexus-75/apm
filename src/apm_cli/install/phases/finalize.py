@@ -65,7 +65,7 @@ def _unpinned_entries(ctx: Any) -> tuple[list[str], list[str]]:
             continue
         # #7953: a reused package carries the lockfile's commit, which this run
         # did not check. Never invite the user to pin a commit nobody verified.
-        if getattr(installed, "commit_checked", True) is False:
+        if getattr(installed, "locked_commit_unchecked", False) is True:
             continue
         name = getattr(ref, "repo_url", None) or ""
         commit = getattr(installed, "resolved_commit", None)
@@ -101,7 +101,7 @@ def _reused_unchecked(ctx: Any) -> list[str]:
     """Name the packages whose locked commit this run did not re-check (#7953)."""
     names: list[str] = []
     for installed in ctx.installed_packages:
-        if getattr(installed, "commit_checked", True) is not False:
+        if getattr(installed, "locked_commit_unchecked", False) is not True:
             continue
         ref = getattr(installed, "dep_ref", None)
         name = getattr(ref, "repo_url", None) if ref is not None else None

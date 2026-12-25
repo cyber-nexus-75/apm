@@ -610,7 +610,7 @@ class CachedDependencySource(DependencySource):
                 extensions=extensions_from_resolved_package(cached_package_info.package),
                 # #7953: a reused materialization took its commit from the
                 # lockfile; this run did not check it against the source.
-                commit_checked=self.fetched_this_run,
+                locked_commit_unchecked=not self.fetched_this_run,
             )
         )
         record_carried_package_hash(ctx, dep_key, install_path, locked_dep=dep_locked_chk)
