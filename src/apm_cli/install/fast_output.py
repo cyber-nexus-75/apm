@@ -180,6 +180,17 @@ def render(
 
         # --frozen verified the lockfile and deployed hashes (req-lk-017).
         logger.info(frozen_verified_line(result), symbol="info")
+    # #7953: a package this run reused took its commit from the lockfile, so
+    # say what was not checked rather than implying the commit was verified.
+    reused = [
+        dep.to_dependency_ref().get_display_name()
+        for dep in locked
+        if dep.get_unique_key() not in fetched and dep.resolved_commit
+    ]
+    if reused:
+        from apm_cli.install.outcome import reused_commit_line
+
+        logger.info(reused_commit_line(list(dict.fromkeys(reused))), symbol="info")
     return services
 
 

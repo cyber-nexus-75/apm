@@ -438,3 +438,25 @@ def frozen_verified_line(result) -> str:
         f"Adopted {adopted} file(s) deployed by APM before 0.37, unchanged as committed. "
         f"{LEGACY_RENDER_MIGRATE.sentence()}"
     )
+
+
+def reused_commit_line(names: list[str]) -> str:
+    """One line naming reused packages whose locked commit was not re-checked (#7953).
+
+    A reused materialization takes its identity from ``apm.lock.yaml`` instead
+    of fetching, so the files line may say the deployed files match the
+    lockfile while the commit itself was never checked against the source.
+    Returns an empty string when there is nothing to say.
+    """
+    if not names:
+        return ""
+    noun = "package" if len(names) == 1 else "packages"
+    shown = ", ".join(names[:5])
+    extra = len(names) - 5
+    if extra > 0:
+        shown = f"{shown}, and {extra} more"
+    return (
+        f"Locked commit not re-checked for {len(names)} reused {noun}: {shown} -- "
+        "the deployed files match apm.lock.yaml; its commit was not checked "
+        "against the source this run"
+    )

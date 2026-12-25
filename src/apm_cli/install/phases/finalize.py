@@ -63,6 +63,10 @@ def _unpinned_entries(ctx: Any) -> tuple[list[str], list[str]]:
         ref = getattr(installed, "dep_ref", None)
         if ref is None or ref.reference or getattr(ref, "is_local", False) is True:
             continue
+        # #7953: a reused package carries the lockfile's commit, which this run
+        # did not check. Never invite the user to pin a commit nobody verified.
+        if getattr(installed, "commit_checked", True) is False:
+            continue
         name = getattr(ref, "repo_url", None) or ""
         commit = getattr(installed, "resolved_commit", None)
         if name and isinstance(commit, str) and commit:
@@ -86,6 +90,26 @@ def _name_list(names: list[str]) -> str:
     return f"{shown}, and {extra} more" if extra > 0 else shown
 
 
+def _reused_commit_line(names: list[str]) -> str:
+    """Delegate to the shared builder without importing it at module scope."""
+    from apm_cli.install.outcome import reused_commit_line
+
+    return reused_commit_line(names)
+
+
+def _reused_unchecked(ctx: Any) -> list[str]:
+    """Name the packages whose locked commit this run did not re-check (#7953)."""
+    names: list[str] = []
+    for installed in ctx.installed_packages:
+        if getattr(installed, "commit_checked", True) is not False:
+            continue
+        ref = getattr(installed, "dep_ref", None)
+        name = getattr(ref, "repo_url", None) if ref is not None else None
+        if isinstance(name, str) and name and name not in names:
+            names.append(name)
+    return names
+
+
 def _warn_unpinned(ctx: Any) -> None:
     """Warn about unpinned direct dependencies; transitive ones are verbose (#4183).
 
@@ -93,6 +117,9 @@ def _warn_unpinned(ctx: Any) -> None:
     dependency is chosen by the package that declares it, so it is reported
     only in verbose output, naming that package.
     """
+    reused_line = _reused_commit_line(_reused_unchecked(ctx))
+    if reused_line:
+        ctx.diagnostics.info(reused_line)
     direct, transitive = _unpinned_entries(ctx)
     if direct:
         noun = "dependency" if len(direct) == 1 else "dependencies"
